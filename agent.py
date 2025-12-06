@@ -42,9 +42,7 @@ class AutonomousAgent:
         self.graph = None
         self.max_iterations = int(os.getenv("MAX_TURNS", "30"))
         
-    def init
-
-ialize(self):
+    def initialize(self):
         """Initialize the agent and build the graph"""
         worker_llm = ChatOpenAI(model=self.model_name, temperature=0.7)
         self.worker_llm = worker_llm.bind_tools(self.tools)
@@ -177,7 +175,10 @@ Set needs_user_input=True if the assistant needs clarification or is stuck.
             "iteration_count": 0
         }
         
-        final_state = await self.graph.ainvoke(initial_state)
+        final_state = await self.graph.ainvoke(
+            initial_state,
+            config={"recursion_limit": self.max_iterations + 10}
+        )
         
         result = {
             "task": task,
