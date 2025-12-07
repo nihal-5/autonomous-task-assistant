@@ -68,11 +68,14 @@ ITERATION: {iteration}/15
 
 AVAILABLE TOOLS:
 - search_web(query): Google search for current info, prices, news
-- browse_web tools: Navigate websites, click, extract data, screenshot
+- get_stock_price(symbol): Real-time stock prices (AAPL, TSLA, etc.)
+- get_crypto_price(symbol): Real-time crypto prices (BTC, ETH, etc.)
+- get_forex_rate(from, to): Currency exchange rates (USD to INR, etc.)
+- get_weather(city): Current weather conditions for any city
 - wikipedia(query): Look up facts and information
 - python_repl: Interactive Python execution
 - execute_python_code(code): Run Python calculations
-- File tools: read_file, write_file, list_directory, copy_file, move_file, delete_file
+- File tools: read_file, write_file, list_directory, copy_file, move_file, file_delete
 
 CRITICAL THINKING RULES:
 1. PLAN FIRST - Think about what steps you need:
