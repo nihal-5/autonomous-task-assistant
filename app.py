@@ -37,7 +37,7 @@ async def execute_task(request: TaskRequest):
     try:
         result = await agent.run_task(request.task, request.success_criteria)
         return result
-   except Exception as e:
+    except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
