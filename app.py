@@ -21,7 +21,7 @@ class TaskRequest(BaseModel):
 @app.on_event("startup")
 async def startup():
     """Initialize agent on startup"""
-    agent.initialize()
+    await agent.initialize()
 
 
 @app.get("/", response_class=HTMLResponse)

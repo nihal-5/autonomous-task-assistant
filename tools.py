@@ -1,49 +1,83 @@
+from playwright.async_api import async_playwright
+from langchain_community.agent_toolkits import PlayWrightBrowserToolkit
 from langchain_core.tools import tool
-from playwright.sync_api import sync_playwright
-import subprocess
+from langchain_community.agent_toolkits import FileManagementToolkit
+from langchain_community.tools.wikipedia.tool import WikipediaQueryRun
+from langchain_experimental.tools import PythonREPLTool
+from langchain_community.utilities import GoogleSerperAPIWrapper
+from langchain_community.utilities.wikipedia import WikipediaAPIWrapper
+from dotenv import load_dotenv
 import os
-from pathlib import Path
-from typing import Optional, List
 
-@tool
-def browse_web(url: str) -> str:
-    """Browse a website and extract its main text content.
+load_dotenv()
+
+# Initialize services
+serper = GoogleSerperAPIWrapper() if os.getenv("SERPER_API_KEY") else None
+
+
+async def get_playwright_tools():
+    """Get advanced Playwright browser tools"""
+    playwright = await async_playwright().start()
+    browser = await playwright.chromium.launch(headless=True)
+    toolkit = PlayWrightBrowserToolkit.from_browser(async_browser=browser)
+    return toolkit.get_tools(), browser, playwright
+
+
+def get_file_management_tools():
+    """Get comprehensive file management tools"""
+    toolkit = FileManagementToolkit(
+        root_dir="outputs",
+        selected_tools=["read_file", "write_file", "list_directory", "copy_file", "move_file", "delete_file"]
+    )
+    return toolkit.get_tools()
+
+
+def get_search_tool():
+    """Get Google search tool"""
+    if not serper:
+        return None
     
-    Args:
-        url: The URL to visit
+    @tool
+    def search_web(query: str) -> str:
+        """Search the web using Google. Use this for current information, news, prices, facts.
         
-    Returns:
-        The main text content of the page
-    """
-    try:
-        with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
-            page = browser.new_page()
-            page.goto(url, wait_until="domcontentloaded", timeout=15000)
+        Args:
+            query: The search query
             
-            content = page.evaluate("""() => {
-                const article = document.querySelector('article') || 
-                               document.querySelector('main') || 
-                               document.body;
-                return article ? article.innerText.slice(0, 3000) : '';
-            }""")
-            
-            browser.close()
-            return f"Content from {url}:\n{content}"
-    except Exception as e:
-        return f"Error browsing {url}: {str(e)}"
+        Returns:
+            Search results with snippets and links
+        """
+        try:
+            results = serper.run(query)
+            return f"Search results for '{query}':\n{results}"
+        except Exception as e:
+            return f"Search failed: {str(e)}"
+    
+    return search_web
+
+
+def get_wikipedia_tool():
+    """Get Wikipedia lookup tool"""
+    wikipedia = WikipediaAPIWrapper()
+    return WikipediaQueryRun(api_wrapper=wikipedia)
+
+
+def get_python_repl_tool():
+    """Get interactive Python REPL tool"""
+    return PythonREPLTool()
 
 
 @tool
-def execute_python(code:str) -> str:
-    """Execute Python code in a safe environment and return the output.
+def execute_python_code(code: str) -> str:
+    """Execute Python code and return output. Use for calculations, data processing, algorithms.
     
     Args:
         code: Python code to execute
         
     Returns:
-        The output from executing the code
+        Output from the code execution
     """
+    import subprocess
     try:
         result = subprocess.run(
             ["python", "-c", code],
@@ -52,7 +86,6 @@ def execute_python(code:str) -> str:
             timeout=10,
             check=False
         )
-        
         output = result.stdout if result.stdout else result.stderr
         return output if output else "Code executed successfully with no output"
     except subprocess.TimeoutExpired:
@@ -61,76 +94,32 @@ def execute_python(code:str) -> str:
         return f"Error executing code: {str(e)}"
 
 
-@tool
-def write_file(filename: str, content: str, directory: str = "outputs") -> str:
-    """Write content to a file.
+async def get_all_advanced_tools():
+    """Get all available tools for the autonomous agent"""
+    tools = []
     
-    Args:
-        filename: Name of the file
-        content: Content to write
-        directory: Directory to save the file (default: outputs)
-        
-    Returns:
-        Confirmation message with file path
-    """
-    try:
-        output_dir = Path(directory)
-        output_dir.mkdir(exist_ok=True)
-        
-        file_path = output_dir / filename
-        file_path.write_text(content)
-        
-        return f"Successfully wrote to {file_path}"
-    except Exception as e:
-        return f"Error writing file: {str(e)}"
-
-
-@tool
-def read_file(filename: str, directory: str = "outputs") -> str:
-    """Read content from a file.
+    # Add file management tools
+    tools.extend(get_file_management_tools())
     
-    Args:
-        filename: Name of the file
-        directory: Directory containing the file (default: outputs)
-        
-    Returns:
-        File content or error message
-    """
-    try:
-        file_path = Path(directory) / filename
-        if not file_path.exists():
-            return f"Error: File {file_path} not found"
-            
-        content = file_path.read_text()
-        return f"Content of {filename}:\n{content}"
-    except Exception as e:
-        return f"Error reading file: {str(e)}"
-
-
-@tool
-def list_files(directory: str = "outputs") -> str:
-    """List all files in a directory.
+    # Add Python execution
+    tools.append(execute_python_code)
     
-    Args:
-        directory: Directory to list (default: outputs)
-        
-    Returns:
-        List of files
-    """
+    # Add search if API key available
+    search_tool = get_search_tool()
+    if search_tool:
+        tools.append(search_tool)
+    
+    # Add Wikipedia
+    tools.append(get_wikipedia_tool())
+    
+    # Add Python REPL
+    tools.append(get_python_repl_tool())
+    
+    # Get Playwright browser tools (advanced)
     try:
-        dir_path = Path(directory)
-        if not dir_path.exists():
-            return f"Directory {directory} does not exist"
-            
-        files = [f.name for f in dir_path.iterdir() if f.is_file()]
-        if not files:
-            return f"No files in {directory}"
-            
-        return f"Files in {directory}:\n" + "\n".join(f"- {f}" for f in files)
+        playwright_tools, browser, playwright = await get_playwright_tools()
+        tools.extend(playwright_tools)
+        return tools, browser, playwright
     except Exception as e:
-        return f"Error listing files: {str(e)}"
-
-
-def get_all_tools():
-    """Get all available tools for the agent."""
-    return [browse_web, execute_python, write_file, read_file, list_files]
+        print(f"Playwright tools unavailable: {e}")
+        return tools, None, None

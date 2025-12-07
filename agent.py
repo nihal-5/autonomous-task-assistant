@@ -30,19 +30,25 @@ class AutonomousAgent:
     
     def __init__(self, model_name: str = "gpt-4o-mini"):
         self.model_name = model_name
-        self.tools = get_all_tools()
+        self.tools = []
+        self.browser = None
+        self.playwright = None
         self.worker_llm = None
         self.evaluator_llm = None
         self.graph = None
         self.task_description = ""
         self.success_criteria = ""
         
-    def initialize(self):
+    async def initialize(self):
         """Initialize the agent and build the graph"""
-        worker_llm = ChatOpenAI(model=self.model_name, temperature=0.4)  # Lower temp for focused work
+        # Get advanced tools
+        from tools import get_all_advanced_tools
+        self.tools, self.browser, self.playwright = await get_all_advanced_tools()
+        
+        worker_llm = ChatOpenAI(model=self.model_name, temperature=0.4)
         self.worker_llm = worker_llm.bind_tools(self.tools)
         
-        evaluator_llm = ChatOpenAI(model=self.model_name, temperature=0.1)  # Very low temp for evaluation
+        evaluator_llm = ChatOpenAI(model=self.model_name, temperature=0.1)
         self.evaluator_llm = evaluator_llm.with_structured_output(EvaluationResult)
         
         self.build_graph()
@@ -62,11 +68,12 @@ CURRENT TIME: {current_time}
 ITERATION: {iteration}/15
 
 AVAILABLE TOOLS:
-- browse_web(url): Get content from websites (use for current prices, rates, data)
-- execute_python(code): Run Python calculations
-- write_file(filename, content): Save results
-- read_file(filename): Read saved files
-- list_files(directory): See existing files
+- search_web(query): Google search for current info, prices, news
+- browse_web tools: Navigate websites, click, extract data, screenshot
+- wikipedia(query): Look up facts and information
+- python_repl: Interactive Python execution
+- execute_python_code(code): Run Python calculations
+- File tools: read_file, write_file, list_directory, copy_file, move_file, delete_file
 
 CRITICAL THINKING RULES:
 1. PLAN FIRST - Think about what steps you need:
