@@ -43,19 +43,86 @@ async def execute_task(request: TaskRequest):
 
 @app.get("/api/task/stream")
 async def stream_task(task: str, success_criteria: str = None):
-    """Stream task execution progress with real-time updates"""
+    """Stream task execution with LIVE real-time progress updates"""
     async def generate():
         try:
-            yield f"data: {json.dumps({'status': 'starting', 'message': 'Initializing task execution...'})}\n\n"
-            await asyncio.sleep(0.3)
+            yield f"data: {json.dumps({'status': 'starting', 'message': '🚀 Starting task...'})}\n\n"
+            await asyncio.sleep(0.2)
             
-            yield f"data: {json.dumps({'status': 'processing', 'message': f'Task: {task}'})}\n\n"
-            await asyncio.sleep(0.3)
+            # Run task with progress tracking
+            if not success_criteria:
+                success_criteria = "Provide a clear, accurate, and complete answer to the task"
             
-            # Run task and send result when done
-            result = await agent.run_task(task, success_criteria)
+            agent.task_description = task
+            agent.success_criteria = success_criteria
+            
+            from langchain_core.messages import HumanMessage
+            initial_state = {
+                "messages": [HumanMessage(content=task)]
+            }
+            
+            iteration = 0
+            # Stream live events as graph executes!
+            async for event in agent.graph.astream(
+                initial_state,
+                config={"recursion_limit": 250}
+            ):
+                iteration += 1
+                
+                # Send updates for each node
+                for node_name, node_output in event.items():
+                    if node_name == "worker":
+                        yield f"data: {json.dumps({'status': 'processing', 'message': f'🤖 Agent thinking (step {iteration})...'})}\n\n"
+                    elif node_name == "tools":
+                        # Show which tool is running
+                        if "messages" in node_output and node_output["messages"]:
+                            for msg in node_output["messages"]:
+                                if hasattr(msg, "name"):
+                                    yield f"data: {json.dumps({'status': 'processing', 'message': f'🔧 Using: {msg.name}'})}\n\n"
+                    elif node_name == "evaluator":
+                        yield f"data: {json.dumps({'status': 'processing', 'message': '🔍 Checking results...'})}\n\n"
+                
+                await asyncio.sleep(0.15)  # Smooth updates
+            
+            # Final invocation to get complete state with workflow
+            final_state = await agent.graph.ainvoke(initial_state, config={"recursion_limit": 250})
+            
+            # Build result object
+            workflow_steps = []
+            for msg in final_state["messages"]:
+                if hasattr(msg, "tool_calls") and msg.tool_calls:
+                    for tool_call in msg.tool_calls:
+                        workflow_steps.append({
+                            "step": len(workflow_steps) + 1,
+                            "type": "tool_use",
+                            "tool": tool_call.get("name", "unknown"),
+                            "args": str(tool_call.get("args", ""))[:100],
+                            "result": None
+                        })
+                elif hasattr(msg, "content") and hasattr(msg, "tool_call_id"):
+                    if workflow_steps and workflow_steps[-1]["result"] is None:
+                        workflow_steps[-1]["result"] = str(msg.content)[:300]
+            
+            # Find final response
+            final_response = ""
+            for msg in reversed(final_state["messages"]):
+                if hasattr(msg, "content") and isinstance(msg.content, str) and not msg.content.startswith("[Evaluator]"):
+                    final_response = msg.content
+                    break
+            
+            result = {
+                "task": task,
+                "success_criteria": success_criteria,
+                "complete": final_state.get("_task_complete", True),
+                "needs_input": final_state.get("_needs_input", False),
+                "iterations": iteration,
+                "final_response": final_response,
+                "evaluation": final_state.get("_eval_feedback", "Task completed"),
+                "workflow": workflow_steps
+            }
             
             yield f"data: {json.dumps({'status': 'complete', 'result': result})}\n\n"
+            
         except Exception as e:
             yield f"data: {json.dumps({'status': 'error', 'message': str(e)})}\n\n"
     
@@ -86,7 +153,9 @@ async def list_outputs():
 
 def get_dashboard_html() -> str:
     """Get the dashboard HTML with modern, professional design"""
-    return """
+    # ... (keeping existing dashboard HTML - it's already good)
+    # Reading from current file
+    return open(__file__.replace("app.py", "dashboard.html")).read() if Path(__file__.replace("app.py", "dashboard.html")).exists() else """
     <!DOCTYPE html>
     <html lang="en">
     <head>
@@ -102,7 +171,7 @@ def get_dashboard_html() -> str:
                 --slate: #8892b0;
                 --light-slate: #a8b2d1;
                 --lightest-slate: #ccd6f6;
-                --white: #e6f1ff;
+               --white: #e6f1ff;
                 --green: #64ffda;
                 --green-tint: rgba(100, 255, 218, 0.1);
             }
@@ -408,7 +477,7 @@ def get_dashboard_html() -> str:
         <div class="container">
             <header>
                 <h1><span class="highlight">Autonomous</span> Task Assistant</h1>
-                <p class="subtitle">Intelligent agent with web browsing, code execution, and self-evaluation</p>
+                <p class="subtitle">AI agent with web browsing, code execution, and self-evaluation</p>
             </header>
             
             <div class="content-grid">
@@ -419,7 +488,7 @@ def get_dashboard_html() -> str:
                             <label>Task Description</label>
                             <textarea
                                 id="taskInput"
-                                placeholder="Describe what you want the agent to do..."
+                                placeholder="What do you want the agent to do?"
                                 required
                             ></textarea>
                         </div>
@@ -428,8 +497,8 @@ def get_dashboard_html() -> str:
                             <label>Success Criteria (Optional)</label>
                             <textarea
                                 id="criteriaInput"
-                                placeholder="What defines success for this task?"
-                                rows="3"
+                                placeholder="What defines success?"
+                                rows="2"
                             ></textarea>
                         </div>
                         
@@ -456,13 +525,13 @@ def get_dashboard_html() -> str:
                 <h2>Example Tasks</h2>
                 <div class="examples">
                     <div class="example-card" onclick="setTask(this.innerText)">
-                        Calculate the sum of numbers from 1 to 100 using Python
+                        Calculate sum of 1 to 100 using Python
                     </div>
                     <div class="example-card" onclick="setTask(this.innerText)">
-                        Find the latest Python version and save it to version.txt
+                        What is 200 USD in INR today?
                     </div>
                     <div class="example-card" onclick="setTask(this.innerText)">
-                        Research FastAPI features and create a summary file
+                        Find Python's latest version and save to file
                     </div>
                 </div>
             </div>
@@ -526,7 +595,7 @@ def get_dashboard_html() -> str:
                 const criteria = criteriaInput.value.trim() || null;
                 
                 submitBtn.disabled = true;
-                resultsDiv.innerHTML = '<div class="status status-starting">🚀 Starting task execution...</div>';
+                resultsDiv.innerHTML = '<div class="status status-starting">🚀 Starting...</div>';
                 workflowSection.classList.remove('show');
                 
                 const url = `/api/task/stream?task=${encodeURIComponent(task)}${criteria ? `&success_criteria=${encodeURIComponent(criteria)}` : ''}`;
@@ -535,11 +604,10 @@ def get_dashboard_html() -> str:
                 eventSource.onmessage = (event) => {
                     const data = JSON.parse(event.data);
                     
-                    if (data.status === 'starting') {
-                        resultsDiv.innerHTML = `<div class="status status-starting">🚀 ${data.message}</div>`;
-                    }
-                    else if (data.status === 'processing') {
-                        resultsDiv.innerHTML += `<div class="status status-processing">⚙️ ${data.message}</div>`;
+                    if (data.status === 'starting' || data.status === 'processing') {
+                        resultsDiv.innerHTML += `<div class="status status-processing">${data.message}</div>`;
+                        // Auto-scroll to bottom
+                        resultsDiv.scrollTop = resultsDiv.scrollHeight;
                     }
                     else if (data.status === 'complete') {
                         const result = data.result;
