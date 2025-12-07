@@ -1,7 +1,7 @@
 from typing import Annotated, TypedDict, List, Any, Optional
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
-from langgraph.prebuilt import ToolNode
+from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
 from pydantic import BaseModel, Field
@@ -16,12 +16,6 @@ load_dotenv()
 class AgentState(TypedDict):
     """State for the autonomous agent"""
     messages: Annotated[List[Any], add_messages]
-    task_description: str
-    success_criteria: str
-    evaluator_feedback: Optional[str]
-    task_complete: bool
-    needs_user_input: bool
-    iteration_count: int
 
 
 class EvaluationResult(BaseModel):
@@ -40,7 +34,8 @@ class AutonomousAgent:
         self.worker_llm = None
         self.evaluator_llm = None
         self.graph = None
-        self.max_iterations = int(os.getenv("MAX_TURNS", "30"))
+        self.task_description = ""
+        self.success_criteria = ""
         
     def initialize(self):
         """Initialize the agent and build the graph"""
@@ -58,9 +53,9 @@ class AutonomousAgent:
         
         system_prompt = f"""You are an autonomous AI assistant that completes tasks independently.
 
-Current task: {state['task_description']}
+Current task: {self.task_description}
 
-Success criteria: {state['success_criteria']}
+Success criteria: {self.success_criteria}
 
 You have access to these tools:
 - browse_web: Visit websites and extract content
@@ -71,90 +66,99 @@ You have access to these tools:
 
 Current date/time: {current_time}
 
-Work on the task step by step. Use tools as needed. When finished, provide your final answer.
+Work on the task step by step. Use tools as needed. When you have completed the task, provide your final answer without calling more tools.
 """
-
-        if state.get("evaluator_feedback"):
-            system_prompt += f"\n\nPrevious attempt feedback: {state['evaluator_feedback']}\nPlease address this feedback and try again."
 
         messages = [SystemMessage(content=system_prompt)] + state["messages"]
         response = self.worker_llm.invoke(messages)
         
-        return {"messages": [response], "iteration_count": state["iteration_count"] + 1}
+        return {"messages": [response]}
     
-    def should_continue(self, state: AgentState) -> str:
-        """Decide whether to use tools or evaluate"""
+    def should_evaluate(self, state: AgentState) -> str:
+        """Route to evaluation when no tools are called"""
         last_message = state["messages"][-1]
         
-        if state["iteration_count"] >= self.max_iterations:
-            return "evaluate"
-            
+        # If the last message has tool calls, route to tools
         if hasattr(last_message, "tool_calls") and last_message.tool_calls:
             return "tools"
+        
+        # Otherwise evaluate
         return "evaluate"
     
     def evaluator_node(self, state: AgentState) -> dict:
         """Evaluator node - checks if task is complete"""
-        last_message = state["messages"][-1]
+        # Get the last substantive message from the worker
+        last_ai_message = None
+        for msg in reversed(state["messages"]):
+            if isinstance(msg, AIMessage) and msg.content and not msg.content.startswith("[Evaluator]"):
+                last_ai_message = msg.content
+                break
         
-        conversation_history = "\n".join([
-            f"{'User' if isinstance(m, HumanMessage) else 'Assistant'}: {m.content}"
-            for m in state["messages"] if hasattr(m, "content") and m.content
-        ])
+        if not last_ai_message:
+            return {
+                "messages": [AIMessage(content="[Evaluator] No response to evaluate. Task incomplete.")]
+            }
         
-        eval_prompt = f"""Evaluate if the assistant completed this task successfully.
+        eval_prompt = f"""Evaluate if this response completes the task successfully.
 
-Task: {state['task_description']}
-Success criteria: {state['success_criteria']}
+Task: {self.task_description}
+Success criteria: {self.success_criteria}
 
-Conversation:
-{conversation_history}
+Assistant's response: {last_ai_message}
 
-Assistant's latest response: {last_message.content}
-
-Provide detailed feedback. Mark task_complete=True only if the success criteria are truly met.
-Set needs_user_input=True if the assistant needs clarification or is stuck.
+Provide detailed feedback. Mark task_complete=True ONLY if the success criteria are truly met.
+Set needs_user_input=True if clarification is needed.
 """
 
         eval_result = self.evaluator_llm.invoke([HumanMessage(content=eval_prompt)])
         
+        # Add evaluation feedback and return state update
+        feedback_message = AIMessage(content=f"[Evaluator] {eval_result.feedback}")
+        
         return {
-            "evaluator_feedback": eval_result.feedback,
-            "task_complete": eval_result.task_complete,
-            "needs_user_input": eval_result.needs_user_input,
-            "messages": [AIMessage(content=f"[Evaluator] {eval_result.feedback}")]
+            "messages": [feedback_message],
+            "_task_complete": eval_result.task_complete,
+            "_needs_input": eval_result.needs_user_input,
+            "_eval_feedback": eval_result.feedback
         }
     
     def route_after_evaluation(self, state: AgentState) -> str:
         """Route based on evaluation results"""
-        if state["task_complete"] or state["needs_user_input"]:
+        # Check if we stored completion status
+        task_complete = state.get("_task_complete", False)
+        needs_input = state.get("_needs_input", False)
+        
+        if task_complete or needs_input:
             return "end"
         return "worker"
-    
     
     def build_graph(self):
         """Build the LangGraph state machine"""
         workflow = StateGraph(AgentState)
         
+        # Add nodes
         workflow.add_node("worker", self.worker_node)
         workflow.add_node("tools", ToolNode(tools=self.tools))
         workflow.add_node("evaluator", self.evaluator_node)
         
+        # Conditional edge from worker: if tool_calls exist, go to tools; otherwise evaluate
         workflow.add_conditional_edges(
             "worker",
-            self.should_continue,
+            self.should_evaluate,
             {"tools": "tools", "evaluate": "evaluator"}
         )
         
-        # After tools finish, go back to worker for another iteration
+        # After tools execute, always go back to worker
         workflow.add_edge("tools", "worker")
         
+        # After evaluation, either continue working or end
         workflow.add_conditional_edges(
             "evaluator",
             self.route_after_evaluation,
             {"worker": "worker", "end": END}
         )
         
+        # Start with worker
         workflow.add_edge(START, "worker")
         
         self.graph = workflow.compile()
@@ -167,19 +171,17 @@ Set needs_user_input=True if the assistant needs clarification or is stuck.
         if not success_criteria:
             success_criteria = "Provide a clear, accurate, and complete answer to the task"
         
+        # Store task info for worker/evaluator to access
+        self.task_description = task
+        self.success_criteria = success_criteria
+        
         initial_state = {
-            "messages": [HumanMessage(content=task)],
-            "task_description": task,
-            "success_criteria": success_criteria,
-            "evaluator_feedback": None,
-            "task_complete": False,
-            "needs_user_input": False,
-            "iteration_count": 0
+            "messages": [HumanMessage(content=task)]
         }
         
         final_state = await self.graph.ainvoke(
             initial_state,
-            config={"recursion_limit": 100}  # Higher limit for complex tasks
+            config={"recursion_limit": 100}
         )
         
         # Extract workflow steps for transparency
@@ -201,14 +203,21 @@ Set needs_user_input=True if the assistant needs clarification or is stuck.
                         "content": msg.content.replace("[Evaluator] ", "")
                     })
         
+        # Find final response (last non-evaluator AI message)
+        final_response = ""
+        for msg in reversed(final_state["messages"]):
+            if isinstance(msg, AIMessage) and msg.content and not msg.content.startswith("[Evaluator]"):
+                final_response = msg.content
+                break
+        
         result = {
             "task": task,
             "success_criteria": success_criteria,
-            "complete": final_state["task_complete"],
-            "needs_input": final_state["needs_user_input"],
-            "iterations": final_state["iteration_count"],
-           "final_response": final_state["messages"][-2].content if len(final_state["messages"]) >= 2 else "",
-            "evaluation": final_state["evaluator_feedback"],
+            "complete": final_state.get("_task_complete", False),
+            "needs_input": final_state.get("_needs_input", False),
+            "iterations": len([m for m in final_state["messages"] if isinstance(m, AIMessage)]),
+            "final_response": final_response,
+            "evaluation": final_state.get("_eval_feedback", ""),
             "workflow": workflow_steps
         }
         
