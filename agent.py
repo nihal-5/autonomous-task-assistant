@@ -188,10 +188,10 @@ Set needs_user_input=True if the assistant needs clarification or is stuck.
                     workflow_steps.append({
                         "step": len(workflow_steps) + 1,
                         "type": "tool_use",
-                        "tool": tool_call["name"],
-                        "args": str(tool_call.get("args", {}))[:100]
+                        "tool": tool_call.get("name", "unknown"),
+                        "args": str(tool_call.get("args", ""))[:100]
                     })
-            elif isinstance(msg, AIMessage) and msg.content:
+            elif isinstance(msg, AIMessage) and msg.content and isinstance(msg.content, str):
                 if "[Evaluator]" in msg.content:
                     workflow_steps.append({
                         "step": len(workflow_steps) + 1,
