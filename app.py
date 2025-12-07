@@ -46,17 +46,17 @@ async def stream_task(task: str, success_criteria: str = None):
     """Stream task execution progress"""
     async def generate():
         try:
-            yield f"data: {json.dumps({'status': 'starting', 'message': 'Initializing task execution...'})}\\n\\n"
+            yield f"data: {json.dumps({'status': 'starting', 'message': 'Initializing task execution...'})}\n\n"
             await asyncio.sleep(0.5)
             
-            yield f"data: {json.dumps({'status': 'processing', 'message': f'Task: {task}'})}\\n\\n"
+            yield f"data: {json.dumps({'status': 'processing', 'message': f'Task: {task}'})}\n\n"
             await asyncio.sleep(0.5)
             
             result = await agent.run_task(task, success_criteria)
             
-            yield f"data: {json.dumps({'status': 'complete', 'result': result})}\\n\\n"
+            yield f"data: {json.dumps({'status': 'complete', 'result': result})}\n\n"
         except Exception as e:
-            yield f"data: {json.dumps({'status': 'error', 'message': str(e)})}\\n\\n"
+            yield f"data: {json.dumps({'status': 'error', 'message': str(e)})}\n\n"
     
     return StreamingResponse(generate(), media_type="text/event-stream")
 
