@@ -131,6 +131,7 @@ Set needs_user_input=True if the assistant needs clarification or is stuck.
             return "end"
         return "worker"
     
+    
     def build_graph(self):
         """Build the LangGraph state machine"""
         workflow = StateGraph(AgentState)
@@ -145,6 +146,7 @@ Set needs_user_input=True if the assistant needs clarification or is stuck.
             {"tools": "tools", "evaluate": "evaluator"}
         )
         
+        # After tools finish, go back to worker for another iteration
         workflow.add_edge("tools", "worker")
         
         workflow.add_conditional_edges(

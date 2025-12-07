@@ -1,12 +1,12 @@
 from langchain_core.tools import tool
-from playwright.async_api import async_playwright
+from playwright.sync_api import sync_playwright
 import subprocess
 import os
 from pathlib import Path
 from typing import Optional, List
 
 @tool
-async def browse_web(url: str) -> str:
+def browse_web(url: str) -> str:
     """Browse a website and extract its main text content.
     
     Args:
@@ -16,19 +16,19 @@ async def browse_web(url: str) -> str:
         The main text content of the page
     """
     try:
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=True)
-            page = await browser.new_page()
-            await page.goto(url, wait_until="domcontentloaded", timeout=15000)
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.goto(url, wait_until="domcontentloaded", timeout=15000)
             
-            content = await page.evaluate("""() => {
+            content = page.evaluate("""() => {
                 const article = document.querySelector('article') || 
                                document.querySelector('main') || 
                                document.body;
                 return article ? article.innerText.slice(0, 3000) : '';
             }""")
             
-            await browser.close()
+            browser.close()
             return f"Content from {url}:\n{content}"
     except Exception as e:
         return f"Error browsing {url}: {str(e)}"
