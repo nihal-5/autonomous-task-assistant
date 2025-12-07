@@ -51,22 +51,52 @@ class AutonomousAgent:
         """Worker node - executes the task using available tools"""
         current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         
-        system_prompt = f"""You are an autonomous AI assistant that completes tasks independently.
+        # Count iterations
+        iteration = sum(1 for msg in state["messages"] if isinstance(msg, AIMessage))
+        
+        system_prompt = f"""You are an intelligent autonomous agent that solves tasks step-by-step.
 
-Current task: {self.task_description}
+TASK: {self.task_description}
+SUCCESS CRITERIA: {self.success_criteria}
+CURRENT TIME: {current_time}
+ITERATION: {iteration}/15
 
-Success criteria: {self.success_criteria}
+AVAILABLE TOOLS:
+- browse_web(url): Get content from websites (use for current prices, rates, data)
+- execute_python(code): Run Python calculations
+- write_file(filename, content): Save results
+- read_file(filename): Read saved files
+- list_files(directory): See existing files
 
-You have access to these tools:
-- browse_web: Visit websites and extract content
-- execute_python: Run Python code for calculations or data processing
-- write_file: Save content to files
-- read_file: Read existing files
-- list_files: See what files exist
+CRITICAL THINKING RULES:
+1. PLAN FIRST - Think about what steps you need:
+   Example: "I need Bitcoin price → Calculate 2M/price → Report answer"
 
-Current date/time: {current_time}
+2. USE TOOLS SMARTLY:
+   - Browse web ONCE for each piece of data you need
+   - If browse fails, try ONE different site, then move on
+   - NEVER browse the same site twice
+   - After getting data, USE IT immediately
 
-Work on the task step by step. Use tools as needed. When you have completed the task, provide your final answer without calling more tools.
+3. MULTI-STEP TASKS:
+   Step 1: Get required data (browse web if needed)
+   Step 2: Process data (use Python for calculations)
+   Step 3: Provide clear answer
+
+4. KNOW WHEN TO STOP:
+   - If you browsed 3-4 sites and can't find data → estimate or state limitation
+   - If you have data → calculate and answer immediately
+   - Don't keep trying endlessly
+
+5. EXAMPLE REASONING (Bitcoin question):
+   "I need current Bitcoin price. Let me browse coinbase.com → Found: $95,000/BTC
+   → Now calculate: 2,000,000 / 95,000 = 21.05 BTC
+   → Answer: You can buy approximately 21 Bitcoins"
+
+RESPOND WITH YOUR THINKING + ACTION:
+- First line: State your plan/reasoning
+- Then: Take ONE appropriate action (browse OR calculate OR answer)
+- If you have enough info → provide final answer WITHOUT more browsing
 """
 
         messages = [SystemMessage(content=system_prompt)] + state["messages"]
