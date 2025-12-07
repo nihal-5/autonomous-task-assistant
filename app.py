@@ -44,15 +44,17 @@ async def execute_task(request: TaskRequest):
 @app.get("/api/task/stream")
 async def stream_task(task: str, success_criteria: str = None):
     """Stream task execution with LIVE real-time progress updates"""
+    
+    # Set default success criteria outside try block
+    if not success_criteria:
+        success_criteria = "Provide a clear, accurate, and complete answer to the task"
+    
     async def generate():
         try:
             yield f"data: {json.dumps({'status': 'starting', 'message': '🚀 Starting task...'})}\n\n"
             await asyncio.sleep(0.2)
             
-            # Run task with progress tracking
-            if not success_criteria:
-                success_criteria = "Provide a clear, accurate, and complete answer to the task"
-            
+            # Set agent task info
             agent.task_description = task
             agent.success_criteria = success_criteria
             
