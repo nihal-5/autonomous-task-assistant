@@ -39,10 +39,10 @@ class AutonomousAgent:
         
     def initialize(self):
         """Initialize the agent and build the graph"""
-        worker_llm = ChatOpenAI(model=self.model_name, temperature=0.7)
+        worker_llm = ChatOpenAI(model=self.model_name, temperature=0.4)  # Lower temp for focused work
         self.worker_llm = worker_llm.bind_tools(self.tools)
         
-        evaluator_llm = ChatOpenAI(model=self.model_name, temperature=0.3)
+        evaluator_llm = ChatOpenAI(model=self.model_name, temperature=0.1)  # Very low temp for evaluation
         self.evaluator_llm = evaluator_llm.with_structured_output(EvaluationResult)
         
         self.build_graph()
