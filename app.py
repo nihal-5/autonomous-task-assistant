@@ -43,15 +43,16 @@ async def execute_task(request: TaskRequest):
 
 @app.get("/api/task/stream")
 async def stream_task(task: str, success_criteria: str = None):
-    """Stream task execution progress"""
+    """Stream task execution progress with real-time updates"""
     async def generate():
         try:
             yield f"data: {json.dumps({'status': 'starting', 'message': 'Initializing task execution...'})}\n\n"
-            await asyncio.sleep(0.5)
+            await asyncio.sleep(0.3)
             
             yield f"data: {json.dumps({'status': 'processing', 'message': f'Task: {task}'})}\n\n"
-            await asyncio.sleep(0.5)
+            await asyncio.sleep(0.3)
             
+            # Run task and send result when done
             result = await agent.run_task(task, success_criteria)
             
             yield f"data: {json.dumps({'status': 'complete', 'result': result})}\n\n"

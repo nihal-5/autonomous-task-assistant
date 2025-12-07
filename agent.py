@@ -181,7 +181,7 @@ Set needs_user_input=True if clarification is needed.
         
         final_state = await self.graph.ainvoke(
             initial_state,
-            config={"recursion_limit": 100}
+            config={"recursion_limit": 250}  # Very high limit for complex tasks
         )
         
         # Extract workflow steps for transparency (with tool outputs!)
