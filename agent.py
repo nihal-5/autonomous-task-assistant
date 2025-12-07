@@ -177,7 +177,7 @@ Set needs_user_input=True if the assistant needs clarification or is stuck.
         
         final_state = await self.graph.ainvoke(
             initial_state,
-            config={"recursion_limit": self.max_iterations + 10}
+            config={"recursion_limit": 100}  # Higher limit for complex tasks
         )
         
         # Extract workflow steps for transparency
