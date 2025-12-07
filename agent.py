@@ -180,14 +180,34 @@ Set needs_user_input=True if the assistant needs clarification or is stuck.
             config={"recursion_limit": self.max_iterations + 10}
         )
         
+        # Extract workflow steps for transparency
+        workflow_steps = []
+        for idx, msg in enumerate(final_state["messages"]):
+            if hasattr(msg, "tool_calls") and msg.tool_calls:
+                for tool_call in msg.tool_calls:
+                    workflow_steps.append({
+                        "step": len(workflow_steps) + 1,
+                        "type": "tool_use",
+                        "tool": tool_call["name"],
+                        "args": str(tool_call.get("args", {}))[:100]
+                    })
+            elif isinstance(msg, AIMessage) and msg.content:
+                if "[Evaluator]" in msg.content:
+                    workflow_steps.append({
+                        "step": len(workflow_steps) + 1,
+                        "type": "evaluation",
+                        "content": msg.content.replace("[Evaluator] ", "")
+                    })
+        
         result = {
             "task": task,
             "success_criteria": success_criteria,
             "complete": final_state["task_complete"],
             "needs_input": final_state["needs_user_input"],
             "iterations": final_state["iteration_count"],
-            "final_response": final_state["messages"][-2].content if len(final_state["messages"]) >= 2 else "",
-            "evaluation": final_state["evaluator_feedback"]
+           "final_response": final_state["messages"][-2].content if len(final_state["messages"]) >= 2 else "",
+            "evaluation": final_state["evaluator_feedback"],
+            "workflow": workflow_steps
         }
         
         return result

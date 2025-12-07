@@ -46,17 +46,17 @@ async def stream_task(task: str, success_criteria: str = None):
     """Stream task execution progress"""
     async def generate():
         try:
-            yield f"data: {json.dumps({'status': 'starting', 'message': 'Initializing task execution...'})}\n\n"
+            yield f"data: {json.dumps({'status': 'starting', 'message': 'Initializing task execution...'})}\\n\\n"
             await asyncio.sleep(0.5)
             
-            yield f"data: {json.dumps({'status': 'processing', 'message': f'Task: {task}'})}\n\n"
+            yield f"data: {json.dumps({'status': 'processing', 'message': f'Task: {task}'})}\\n\\n"
             await asyncio.sleep(0.5)
             
             result = await agent.run_task(task, success_criteria)
             
-            yield f"data: {json.dumps({'status': 'complete', 'result': result})}\n\n"
+            yield f"data: {json.dumps({'status': 'complete', 'result': result})}\\n\\n"
         except Exception as e:
-            yield f"data: {json.dumps({'status': 'error', 'message': str(e)})}\n\n"
+            yield f"data: {json.dumps({'status': 'error', 'message': str(e)})}\\n\\n"
     
     return StreamingResponse(generate(), media_type="text/event-stream")
 
@@ -84,7 +84,7 @@ async def list_outputs():
 
 
 def get_dashboard_html() -> str:
-    """Get the dashboard HTML with modern design"""
+    """Get the dashboard HTML with modern, professional design"""
     return """
     <!DOCTYPE html>
     <html lang="en">
@@ -92,185 +92,164 @@ def get_dashboard_html() -> str:
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Autonomous Task Assistant</title>
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
         <style>
-            * { margin: 0; padding: 0; box-sizing: border-box; }
-            
-            body {
-                font-family: 'Inter', sans-serif;
-                background: #0a0e27;
-                min-height: 100vh;
-                color: #e2e8f0;
-                position: relative;
-                overflow-x: hidden;
+            :root {
+                --navy: #0a192f;
+                --light-navy: #112240;
+                --lightest-navy: #1e3a5f;
+                --slate: #8892b0;
+                --light-slate: #a8b2d1;
+                --lightest-slate: #ccd6f6;
+                --white: #e6f1ff;
+                --green: #64ffda;
+                --green-tint: rgba(100, 255, 218, 0.1);
             }
             
-            body::before {
-                content: '';
-                position: fixed;
-                top: 0;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                background:
-                    radial-gradient(circle at 20% 30%, rgba(96, 165, 250, 0.15) 0%, transparent 50%),
-                    radial-gradient(circle at 80% 70%, rgba(168, 85, 247, 0.15) 0%, transparent 50%);
-                pointer-events: none;
-                z-index: 0;
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+            
+            body {
+                font-family: 'Inter', -apple-system, system-ui, sans-serif;
+                background: var(--navy);
+                color: var(--slate);
+                line-height: 1.6;
+                padding: 20px;
             }
             
             .container {
                 max-width: 1400px;
                 margin: 0 auto;
-                padding: 40px 20px;
-                position: relative;
-                z-index: 1;
             }
             
-            .header {
-                background: linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.95) 100%);
-                backdrop-filter: blur(20px);
-                padding: 40px;
-                border-radius: 24px;
-                margin-bottom: 40px;
-                border: 1px solid rgba(255, 255, 255, 0.1);
-                box-shadow:
-                    0 20px 60px rgba(0, 0, 0, 0.4),
-                    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-                animation: fadeIn 0.6s ease-out;
-            }
-            
-            @keyframes fadeIn {
-                from { opacity: 0; transform: translateY(-20px); }
-                to { opacity: 1; transform: translateY(0); }
+            header {
+                margin-bottom: 50px;
+                border-bottom: 1px solid var(--lightest-navy);
+                padding-bottom: 30px;
             }
             
             h1 {
-                background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);
-                -webkit-background-clip: text;
-                -webkit-text-fill-color: transparent;
-                background-clip: text;
-                font-size: 3rem;
+                color: var(--lightest-slate);
+                font-size: 2.5rem;
                 font-weight: 700;
-                margin-bottom: 12px;
-                letter-spacing: -0.02em;
+                margin-bottom: 10px;
+                letter-spacing: -0.5px;
+            }
+            
+            h1 .highlight {
+                color: var(--green);
             }
             
             .subtitle {
-                color: #94a3b8;
+                color: var(--slate);
                 font-size: 1.1rem;
+                font-weight: 400;
+            }
+            
+            .content-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 30px;
+                margin-bottom: 30px;
             }
             
             .card {
-                background: linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.95) 100%);
-                backdrop-filter: blur(20px);
-                padding: 32px;
-                border-radius: 20px;
-                border: 1px solid rgba(255, 255, 255, 0.1);
-                box-shadow:
-                    0 20px 60px rgba(0, 0, 0, 0.4),
-                    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-                margin-bottom: 30px;
-                transition: transform 0.3s ease;
+                background: var(--light-navy);
+                border: 1px solid var(--lightest-navy);
+                border-radius: 8px;
+                padding: 30px;
             }
             
-            .card:hover {
-                transform: translateY(-4px);
-            }
-            
-            h2 {
-                color: #f1f5f9;
-                font-size: 1.5rem;
-                margin-bottom: 24px;
+            .card h2 {
+                color: var(--lightest-slate);
+                font-size: 1.3rem;
                 font-weight: 600;
+                margin-bottom: 20px;
+                display: flex;
+                align-items: center;
+            }
+            
+            .card h2::before {
+                content: '';
+                height: 20px;
+                width: 3px;
+                background: var(--green);
+                margin-right: 12px;
             }
             
             label {
                 display: block;
-                margin-bottom: 10px;
-                color: #cbd5e1;
+                color: var(--light-slate);
                 font-weight: 500;
                 font-size: 0.95rem;
+                margin-bottom: 8px;
             }
             
             textarea {
                 width: 100%;
-                padding: 16px;
-                background: rgba(15, 23, 42, 0.9);
-                border: 2px solid rgba(148, 163, 184, 0.2);
-                border-radius: 12px;
-                font-size: 1rem;
-                color: #e2e8f0;
+                background: var(--navy);
+                border: 1px solid var(--lightest-navy);
+                border-radius: 6px;
+                padding: 14px;
+                color: var(--lightest-slate);
                 font-family: 'Inter', sans-serif;
+                font-size: 0.95rem;
                 resize: vertical;
-                min-height: 120px;
-                transition: all 0.3s ease;
+                min-height: 100px;
+                transition: border-color 0.2s ease;
             }
             
             textarea:focus {
                 outline: none;
-                border-color: #60a5fa;
-                box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.1);
-                background: rgba(15, 23, 42, 1);
+                border-color: var(--green);
             }
             
             textarea::placeholder {
-                color: #64748b;
+                color: var(--slate);
+                opacity: 0.6;
+            }
+            
+            .input-group {
+                margin-bottom: 20px;
             }
             
             button {
-                background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-                color: white;
-                padding: 16px 32px;
-                border: none;
-                border-radius: 12px;
-                font-size: 1.05rem;
+                background: var(--green-tint);
+                color: var(--green);
+                border: 1px solid var(--green);
+                padding: 12px 28px;
+                border-radius: 6px;
+                font-size: 0.95rem;
                 font-weight: 600;
                 cursor: pointer;
-                transition: all 0.3s ease;
-                box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
-                position: relative;
-                overflow: hidden;
-            }
-            
-            button::before {
-                content: '';
-                position: absolute;
-                top: 0;
-                left: -100%;
-                width: 100%;
-                height: 100%;
-                background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-                transition: left 0.5s;
-            }
-            
-            button:hover::before {
-                left: 100%;
+                transition: all 0.2s ease;
+                font-family: 'Inter', sans-serif;
             }
             
             button:hover {
+                background: var(--green);
+                color: var(--navy);
                 transform: translateY(-2px);
-                box-shadow: 0 12px 30px rgba(59, 130, 246, 0.4);
             }
             
             button:disabled {
-                background: linear-gradient(135deg, #475569 0%, #334155 100%);
+                opacity: 0.5;
                 cursor: not-allowed;
                 transform: none;
-                box-shadow: none;
             }
             
             .result-box {
-                background: rgba(15, 23, 42, 0.7);
-                border: 1px solid rgba(148, 163, 184, 0.2);
-                border-radius: 12px;
-                padding: 24px;
+                background: var(--navy);
+                border: 1px solid var(--lightest-navy);
+                border-radius: 6px;
+                padding: 20px;
                 min-height: 300px;
-                max-height: 600px;
+                max-height: 500px;
                 overflow-y: auto;
-                font-family: 'SF Mono', Monaco, 'Courier New', monospace;
                 font-size: 0.9rem;
-                line-height: 1.7;
             }
             
             .result-box::-webkit-scrollbar {
@@ -278,87 +257,177 @@ def get_dashboard_html() -> str:
             }
             
             .result-box::-webkit-scrollbar-track {
-                background: rgba(15, 23, 42, 0.5);
-                border-radius: 4px;
+                background: var(--navy);
             }
             
             .result-box::-webkit-scrollbar-thumb {
-                background: rgba(96, 165, 250, 0.3);
+                background: var(--lightest-navy);
                 border-radius: 4px;
             }
             
             .status {
-                padding: 12px 20px;
-                border-radius: 8px;
-                margin-bottom: 16px;
+                padding: 10px 16px;
+                border-radius: 4px;
+                margin-bottom: 12px;
                 font-weight: 500;
+                border-left: 3px solid;
             }
             
-            .status-starting { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
-            .status-processing { background: rgba(168, 85, 247, 0.2); color: #a78bfa; }
-            .status-complete { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
-            .status-error { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+            .status-starting {
+                background: rgba(100, 255, 218, 0.1);
+                border-color: var(--green);
+                color: var(--green);
+            }
+            
+            .status-processing {
+                background: rgba(136, 146, 176, 0.1);
+                border-color: var(--slate);
+                color: var(--light-slate);
+            }
+            
+            .status-complete {
+                background: rgba(100, 255, 218, 0.1);
+                border-color: var(--green);
+                color: var(--green);
+            }
+            
+            .status-error {
+                background: rgba(255, 82, 82, 0.1);
+                border-color: #ff5252;
+                color: #ff5252;
+            }
             
             .result-section {
                 margin-top: 16px;
                 padding-top: 16px;
-                border-top: 1px solid rgba(148, 163, 184, 0.1);
+                border-top: 1px solid var(--lightest-navy);
             }
             
             .result-label {
-                color: #94a3b8;
-                font-size: 0.85rem;
+                color: var(--green);
+                font-size: 0.8rem;
                 text-transform: uppercase;
-                margin-bottom: 8px;
+                letter-spacing: 0.5px;
                 font-weight: 600;
+                margin-bottom: 8px;
             }
             
             .result-content {
-                color: #cbd5e1;
+                color: var(--light-slate);
                 white-space: pre-wrap;
+                line-height: 1.6;
             }
             
-            .grid {
+            .examples {
                 display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 30px;
+                grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+                gap: 16px;
+            }
+            
+            .example-card {
+                background: var(--navy);
+                border: 1px solid var(--lightest-navy);
+                padding: 16px;
+                border-radius: 6px;
+                cursor: pointer;
+                transition: all 0.2s ease;
+                border-left: 3px solid transparent;
+            }
+            
+            .example-card:hover {
+                border-left-color: var(--green);
+                transform: translateX(4px);
+                background: var(--light-navy);
+            }
+            
+            .workflow-container {
+                margin-top: 20px;
+                display: none;
+            }
+            
+            .workflow-container.show {
+                display: block;
+            }
+            
+            .workflow-step {
+                background: var(--navy);
+                border: 1px solid var(--lightest-navy);
+                border-left: 3px solid var(--green);
+                padding: 16px;
+                margin-bottom: 12px;
+                border-radius: 4px;
+            }
+            
+            .workflow-step-header {
+                display: flex;
+                align-items: center;
+                margin-bottom: 8px;
+            }
+            
+            .workflow-step-number {
+                background: var(--green-tint);
+                color: var(--green);
+                width: 28px;
+                height: 28px;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 600;
+                font-size: 0.85rem;
+                margin-right: 12px;
+            }
+            
+            .workflow-step-type {
+                color: var(--green);
+                font-weight: 600;
+                text-transform: uppercase;
+                font-size: 0.75rem;
+                letter-spacing: 0.5px;
+            }
+            
+            .workflow-step-content {
+                color: var(--light-slate);
+                padding-left: 40px;
+                font-size: 0.9rem;
             }
             
             @media (max-width: 968px) {
-                .grid {
+                .content-grid {
                     grid-template-columns: 1fr;
                 }
+                
                 h1 {
-                    font-size: 2.2rem;
+                    font-size: 2rem;
                 }
             }
         </style>
     </head>
     <body>
         <div class="container">
-            <div class="header">
-                <h1>🤖 Autonomous Task Assistant</h1>
-                <p class="subtitle">Intelligent agent that completes tasks using web browsing, code execution, and self-evaluation</p>
-            </div>
+            <header>
+                <h1><span class="highlight">Autonomous</span> Task Assistant</h1>
+                <p class="subtitle">Intelligent agent with web browsing, code execution, and self-evaluation</p>
+            </header>
             
-            <div class="grid">
+            <div class="content-grid">
                 <div class="card">
                     <h2>Execute Task</h2>
                     <form id="taskForm">
-                        <div style="margin-bottom: 20px;">
+                        <div class="input-group">
                             <label>Task Description</label>
                             <textarea
                                 id="taskInput"
-                                placeholder="e.g., Find the top 5 Python web frameworks and their latest versions, then create a comparison table"
+                                placeholder="Describe what you want the agent to do..."
                                 required
                             ></textarea>
                         </div>
                         
-                        <div style="margin-bottom: 20px;">
+                        <div class="input-group">
                             <label>Success Criteria (Optional)</label>
                             <textarea
                                 id="criteriaInput"
-                                placeholder="e.g., Must include version numbers and GitHub stars for each framework"
+                                placeholder="What defines success for this task?"
                                 rows="3"
                             ></textarea>
                         </div>
@@ -368,25 +437,30 @@ def get_dashboard_html() -> str:
                 </div>
                 
                 <div class="card">
-                    <h2>Task Results</h2>
+                    <h2>Results</h2>
                     <div class="result-box" id="results">
-                        <div style="color: #64748b; text-align: center; padding: 40px;">
-                            Results will appear here...
+                        <div style="color: var(--slate); opacity: 0.6; text-align: center; padding: 40px;">
+                            Results will appear here
                         </div>
                     </div>
                 </div>
             </div>
             
+            <div id="workflowSection" class="card workflow-container">
+                <h2>Workflow Transparency</h2>
+                <div id="workflowSteps"></div>
+            </div>
+            
             <div class="card">
                 <h2>Example Tasks</h2>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
-                    <div style="background: rgba(59, 130, 246, 0.1); padding: 16px; border-radius: 8px; cursor: pointer;" onclick="setTask(this.innerText)">
-                        Find the latest Python version and save it to version.txt
-                    </div>
-                    <div style="background: rgba(168, 85, 247, 0.1); padding: 16px; border-radius: 8px; cursor: pointer;" onclick="setTask(this.innerText)">
+                <div class="examples">
+                    <div class="example-card" onclick="setTask(this.innerText)">
                         Calculate the sum of numbers from 1 to 100 using Python
                     </div>
-                    <div style="background: rgba(34, 197, 94, 0.1); padding: 16px; border-radius: 8px; cursor: pointer;" onclick="setTask(this.innerText)">
+                    <div class="example-card" onclick="setTask(this.innerText)">
+                        Find the latest Python version and save it to version.txt
+                    </div>
+                    <div class="example-card" onclick="setTask(this.innerText)">
                         Research FastAPI features and create a summary file
                     </div>
                 </div>
@@ -399,10 +473,46 @@ def get_dashboard_html() -> str:
             const resultsDiv = document.getElementById('results');
             const taskInput = document.getElementById('taskInput');
             const criteriaInput = document.getElementById('criteriaInput');
+            const workflowSection = document.getElementById('workflowSection');
+            const workflowSteps = document.getElementById('workflowSteps');
             
             function setTask(task) {
                 taskInput.value = task;
                 taskInput.focus();
+            }
+            
+            function renderWorkflow(workflow) {
+                if (!workflow || workflow.length === 0) return;
+                
+                workflowSteps.innerHTML = '';
+                workflow.forEach(step => {
+                    const stepDiv = document.createElement('div');
+                    stepDiv.className = 'workflow-step';
+                    
+                    let content = '';
+                    if (step.type === 'tool_use') {
+                        content = `
+                            <div class="workflow-step-header">
+                                <div class="workflow-step-number">${step.step}</div>
+                                <div class="workflow-step-type">Tool: ${step.tool}</div>
+                            </div>
+                            <div class="workflow-step-content">${step.args || 'Executed'}</div>
+                        `;
+                    } else if (step.type === 'evaluation') {
+                        content = `
+                            <div class="workflow-step-header">
+                                <div class="workflow-step-number">${step.step}</div>
+                                <div class="workflow-step-type">Evaluation</div>
+                            </div>
+                            <div class="workflow-step-content">${step.content}</div>
+                        `;
+                    }
+                    
+                    stepDiv.innerHTML = content;
+                    workflowSteps.appendChild(stepDiv);
+                });
+                
+                workflowSection.classList.add('show');
             }
             
             form.addEventListener('submit', async (e) => {
@@ -413,6 +523,7 @@ def get_dashboard_html() -> str:
                 
                 submitBtn.disabled = true;
                 resultsDiv.innerHTML = '<div class="status status-starting">🚀 Starting task execution...</div>';
+                workflowSection.classList.remove('show');
                 
                 const url = `/api/task/stream?task=${encodeURIComponent(task)}${criteria ? `&success_criteria=${encodeURIComponent(criteria)}` : ''}`;
                 const eventSource = new EventSource(url);
@@ -446,6 +557,11 @@ def get_dashboard_html() -> str:
                         html += `</div>`;
                         
                         resultsDiv.innerHTML = html;
+                        
+                        if (result.workflow) {
+                            renderWorkflow(result.workflow);
+                        }
+                        
                         eventSource.close();
                         submitBtn.disabled = false;
                     }
