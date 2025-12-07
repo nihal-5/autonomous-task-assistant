@@ -496,7 +496,10 @@ def get_dashboard_html() -> str:
                                 <div class="workflow-step-number">${step.step}</div>
                                 <div class="workflow-step-type">Tool: ${step.tool}</div>
                             </div>
-                            <div class="workflow-step-content">${step.args || 'Executed'}</div>
+                            <div class="workflow-step-content">
+                                <strong>Input:</strong> ${step.args || 'No args'}<br>
+                                ${step.result ? `<strong>Extracted:</strong> ${step.result}` : '<em>Processing...</em>'}
+                            </div>
                         `;
                     } else if (step.type === 'evaluation') {
                         content = `

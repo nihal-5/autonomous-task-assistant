@@ -184,17 +184,29 @@ Set needs_user_input=True if clarification is needed.
             config={"recursion_limit": 100}
         )
         
-        # Extract workflow steps for transparency
+        # Extract workflow steps for transparency (with tool outputs!)
         workflow_steps = []
         for idx, msg in enumerate(final_state["messages"]):
+            # Capture tool calls (what the agent wants to do)
             if hasattr(msg, "tool_calls") and msg.tool_calls:
                 for tool_call in msg.tool_calls:
                     workflow_steps.append({
                         "step": len(workflow_steps) + 1,
                         "type": "tool_use",
                         "tool": tool_call.get("name", "unknown"),
-                        "args": str(tool_call.get("args", ""))[:100]
+                        "args": str(tool_call.get("args", ""))[:100],
+                        "result": None  # Will be filled by next ToolMessage
                     })
+            
+            # Capture tool responses (what the tool returned)
+            elif hasattr(msg, "content") and hasattr(msg, "tool_call_id"):
+                # This is a ToolMessage - contains the tool's output
+                if workflow_steps and workflow_steps[-1]["result"] is None:
+                    # Truncate long outputs but show key info
+                    result_preview = str(msg.content)[:300]
+                    workflow_steps[-1]["result"] = result_preview
+            
+            # Capture evaluations
             elif isinstance(msg, AIMessage) and msg.content and isinstance(msg.content, str):
                 if "[Evaluator]" in msg.content:
                     workflow_steps.append({
