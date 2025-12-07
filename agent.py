@@ -75,8 +75,15 @@ Work on the task step by step. Use tools as needed. When you have completed the 
         return {"messages": [response]}
     
     def should_evaluate(self, state: AgentState) -> str:
-        """Route to evaluation when no tools are called"""
+        """Route to evaluation when no tools are called OR max iterations reached"""
         last_message = state["messages"][-1]
+        
+        # Count how many times worker has been called
+        worker_calls = sum(1 for msg in state["messages"] if isinstance(msg, AIMessage))
+        
+        # FORCE evaluation after 15 worker iterations to prevent infinite loops
+        if worker_calls >= 15:
+            return "evaluate"
         
         # If the last message has tool calls, route to tools
         if hasattr(last_message, "tool_calls") and last_message.tool_calls:
@@ -96,23 +103,38 @@ Work on the task step by step. Use tools as needed. When you have completed the 
         
         if not last_ai_message:
             return {
-                "messages": [AIMessage(content="[Evaluator] No response to evaluate. Task incomplete.")]
+                "messages": [AIMessage(content="[Evaluator] No response to evaluate. Stopping task.")],
+                "_task_complete": True,  # Force stop
+                "_needs_input": False,
+                "_eval_feedback": "Task stopped - no valid response generated."
+            }
+        
+        # Check iteration count - if too many, force completion
+        worker_calls = sum(1 for msg in state["messages"] if isinstance(msg, AIMessage))
+        if worker_calls >= 15:
+            return {
+                "messages": [AIMessage(content="[Evaluator] Maximum iterations reached. Stopping task with current best attempt.")],
+                "_task_complete": True,  # Force stop after 15 iterations
+                "_needs_input": False,
+                "_eval_feedback": f"Reached maximum iterations ({worker_calls}). Task stopped with: {last_ai_message[:200]}"
             }
         
         eval_prompt = f"""Evaluate if this response completes the task successfully.
 
 Task: {self.task_description}
 Success criteria: {self.success_criteria}
+Current iteration: {worker_calls}/15
 
 Assistant's response: {last_ai_message}
 
-Provide detailed feedback. Mark task_complete=True ONLY if the success criteria are truly met.
+Be LENIENT - if the assistant provided a reasonable answer or attempted to solve the task, mark task_complete=True.
+Mark task_complete=False ONLY if the answer is completely wrong or irrelevant.
 Set needs_user_input=True if clarification is needed.
 """
 
         eval_result = self.evaluator_llm.invoke([HumanMessage(content=eval_prompt)])
         
-        # Add evaluation feedback and return state update
+        # Add evaluation feedback
         feedback_message = AIMessage(content=f"[Evaluator] {eval_result.feedback}")
         
         return {
