@@ -1,31 +1,25 @@
 # Autonomous Task Assistant
 
-An intelligent AI agent that autonomously completes complex tasks using web browsing, code execution, and self-evaluation.
-
-## Overview
-
-This system uses LangGraph to create an autonomous agent that can:
-- Break down complex tasks into actionable steps
-- Browse the web and extract information
-- Write and execute Python code
-- Self-evaluate its work against success criteria
-- Request clarification when needed
+AI agent that autonomously completes complex tasks using web browsing, code execution, real-time data APIs, and self-evaluation - Built with LangGraph
 
 ## Features
 
-- **Autonomous Execution**: Agent works independently until task completion
-- **Web Automation**: Built-in browser for research and data gathering
-- **Code Execution**: Safe Python environment for computations
-- **Self-Evaluation**: Quality checks before delivering results
-- **Interactive Dashboard**: Real-time visualization of agent progress
-- **Task History**: Track completed tasks and results
+🤖 **Autonomous Execution** - Agent works independently with self-correction loops  
+🌐 **Real-Time Data** - Live stock prices, crypto, forex rates, weather  
+🔍 **Web Search** - Google search integration for current information  
+💻 **Code Execution** - Safe Python environment for calculations  
+📁 **File Management** - Read, write, copy, move, and delete files  
+📊 **Workflow Transparency** - See every step and tool usage in real-time  
+🎨 **Modern Dashboard** - Clean, professional UI with live progress updates
 
 ## Quick Start
 
 ### Prerequisites
 - Python 3.11+
-- Node.js 18+ (for Playwright)
 - OpenAI API key
+- (Optional) Serper API for Google Search
+- (Optional) Alpha Vantage API for financial data
+- (Optional) OpenWeatherMap API for weather
 
 ### Installation
 
@@ -36,11 +30,10 @@ cd autonomous-task-assistant
 
 # Install dependencies
 pip install -r requirements.txt
-playwright install chromium
 
 # Configure environment
 cp .env.example .env
-# Add your OPENAI_API_KEY to .env
+# Add your API keys to .env
 ```
 
 ### Usage
@@ -53,72 +46,111 @@ Visit http://localhost:8000
 
 **CLI:**
 ```bash
-python assistant.py "Research the top 5 AI conferences in 2024"
+python assistant.py "Calculate 100 factorial and save to result.txt"
 ```
 
-## Architecture
+## API Integration
 
-The system uses a multi-agent architecture:
+| API | Purpose | Free Tier |
+|-----|---------|-----------|
+| OpenAI | GPT-4o-mini for intelligence | Pay-as-you-go |
+| Serper | Google Search | 2,500 searches/month |
+| Alpha Vantage | Stocks, Crypto, Forex | 25 requests/day |
+| OpenWeatherMap | Weather data | 1,000 calls/day |
 
-1. **Worker Agent**: Executes tasks using available tools
-2. **Evaluator Agent**: Validates if success criteria are met
-3. **Tool System**: Provides capabilities (web, code, files)
-
-### State Machine Flow
-
-```
-User Request → Worker → Tools → Evaluator → Success/Feedback Loop
-```
+Get your API keys:
+- OpenAI: https://platform.openai.com/api-keys
+- Serper: https://serper.dev
+- Alpha Vantage: https://www.alphavantage.co/support/#api-key
+- OpenWeatherMap: https://openweathermap.org/api
 
 ## Example Tasks
 
 ```python
-# Web research
-"Find the top 3 Python web frameworks and their latest versions"
+# Financial Analysis
+"Get Apple and Tesla stock prices, then calculate which is a better buy with $10,000"
 
-# Data analysis
-"Calculate the average of numbers 1-100 and explain the formula"
+# Multi-Data Query
+"What's the weather in Tokyo and the current Bitcoin price?"
 
-# File operations
-"Create a CSV file with sample customer data (5 rows)"
+# Currency Conversion
+"Convert 5000 USD to EUR and INR using today's rates"
 
-# Combined task
-"Research latest FastAPI features and create a comparison table"
+# Research & Calculation
+"Find Python's latest version and calculate how many days since release"
+
+# File Operations
+"Calculate the first 50 prime numbers and save to primes.txt"
 ```
+
+## Architecture
+
+Built with **LangGraph** using a worker-evaluator pattern:
+
+```
+┌─────────────┐
+│    User     │
+└──────┬──────┘
+       │
+       ▼
+┌─────────────┐     ┌──────────────┐
+│   Worker    │────▶│    Tools     │
+│   (GPT-4o)  │◀────│  Execution   │
+└──────┬──────┘     └──────────────┘
+       │
+       ▼
+┌─────────────┐
+│  Evaluator  │──── Success? ──▶ Complete
+│   (GPT-4o)  │                    │
+└──────┬──────┘                    │
+       │                           │
+       └──── Needs Work ────▶ Loop Back
+```
+
+### Available Tools
+
+- `search_web` - Google search for real-time info
+- `get_stock_price` - Real-time stock prices (AAPL, TSLA, etc.)
+- `get_crypto_price` - Cryptocurrency prices (BTC, ETH, etc.)
+- `get_forex_rate` - Currency exchange rates
+- `get_weather` - Weather for any city
+- `wikipedia` - Encyclopedic knowledge
+- `execute_python_code` - Python calculations
+- `python_repl` - Interactive Python
+- File tools - read, write, copy, move, delete
 
 ## Technology Stack
 
-- **LangGraph**: Agent workflow orchestration
-- **OpenAI GPT-4**: Language model
-- **Playwright**: Web browser automation
-- **FastAPI**: Web backend
-- **React**: Modern UI (or specify your choice)
+- **LangGraph** - Agent workflow orchestration
+- **OpenAI GPT-4o-mini** - Language model
+- **FastAPI** - Web backend with SSE streaming
+- **Playwright** - Browser automation (optional)
+- **Python 3.11+** - Runtime
 
 ## Configuration
 
 Edit `.env` file:
-```
+```bash
+# Required
 OPENAI_API_KEY=your_key_here
+
+# Optional (but recommended)
+SERPER_API_KEY=your_key_here
+ALPHA_VANTAGE_API_KEY=your_key_here
+OPENWEATHER_API_KEY=your_key_here
+
+# Settings
 MODEL=gpt-4o-mini
 TEMPERATURE=0.7
+MAX_TURNS=30
 ```
 
-## Development
+## Safety Features
 
-```bash
-# Run tests
-pytest
-
-# Format code
-black .
-
-# Type checking
-mypy .
-```
-
-## Contributing
-
-Contributions welcome! Please read CONTRIBUTING.md first.
+- **15 iteration limit** - Prevents infinite loops
+- **Sandboxed Python** - 10 second timeout on code execution
+- **Smart reasoning** - Plans before acting, knows when to stop
+- **Graceful fallbacks** - Provides estimates when data unavailable
 
 ## License
 
@@ -128,6 +160,6 @@ MIT License
 
 Built by [nihal-5](https://github.com/nihal-5)
 
-## Acknowledgments
+---
 
-Inspired by advanced agentic AI patterns and LangGraph capabilities.
+**Note**: This agent requires API keys to unlock full functionality. Without them, it falls back to basic tools (Python execution and file operations).
