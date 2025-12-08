@@ -2,6 +2,12 @@
 
 AI agent that autonomously completes complex tasks using web browsing, code execution, real-time data APIs, and self-evaluation - Built with LangGraph
 
+## 🚀 Live Demo
+
+**[View in AI Portfolio Dashboard](https://unharmable-threadlike-ruth.ngrok-free.dev)** | **[Direct Access](https://unharmable-threadlike-ruth.ngrok-free.dev:8002)**
+
+> Part of **[Nihal's AI Portfolio](https://unharmable-threadlike-ruth.ngrok-free.dev)** - Unified dashboard featuring 5 cutting-edge AI services
+
 ## Features
 
 🤖 **Autonomous Execution** - Agent works independently with self-correction loops  
@@ -42,7 +48,7 @@ cp .env.example .env
 ```bash
 python app.py
 ```
-Visit http://localhost:8000
+Visit https://unharmable-threadlike-ruth.ngrok-free.dev:8000
 
 **CLI:**
 ```bash
