@@ -160,7 +160,11 @@ MAX_TURNS=30
 
 ## License
 
-MIT License
+MIT - See LICENSE file
+
+## Contributors
+
+Special thanks to all who contribute to this project!nse
 
 ## Author
 
